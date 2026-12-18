@@ -1,6 +1,6 @@
 import { MONSTER_MAP } from '../data/monsters';
 import { TERRAINS, type TerrainDef } from '../data/terrain';
-import { LEVEL_MANA, LEVEL_POWER, LEVEL_RANGE, TOWER_MAP, upgradeCost } from '../data/towers';
+import { MAX_TOWER_LEVEL, TOWER_LEVELS, TOWER_MAP, upgradeCost } from '../data/towers';
 import type { DamageType, DistrictDef, MonsterDef, MonsterSkill, TowerDef } from '../data/types';
 import { manaMult, powerMult, save, skillCdMult } from '../core/save';
 import { buildMap, isBuildable, TILE, type GameMap, type Path, type Vec } from './map';
@@ -136,6 +136,7 @@ export interface BattleEvents {
 
 const MAX_LIVES = 20;
 const SLOW_CAP = 0.7;
+const OPENING_TIME = 10;
 const PREP_TIME = 15;
 /** 隐身怪贴近任意塔时会被看见 */
 const REVEAL_NEAR = 70;
@@ -164,7 +165,7 @@ export class Battle {
 
   waveIndex = -1;
   state: 'prep' | 'wave' | 'victory' | 'defeat' = 'prep';
-  countdown = 0;
+  countdown = OPENING_TIME;
   private queue: SpawnEntry[] = [];
   private spawnTimer = 0;
   private uid = 1;
@@ -210,6 +211,11 @@ export class Battle {
 
   update(realDt: number) {
     if (this.paused || this.state === 'victory' || this.state === 'defeat') return;
+    // 开场布防按真实秒计时，不受战斗倍速和模拟步长上限影响。
+    if (this.waveIndex < 0) {
+      this.updateWaveFlow(realDt);
+      return;
+    }
     let remaining = Math.min(realDt, 0.1) * this.speed;
     while (remaining > 0) {
       const dt = Math.min(remaining, 1 / 60);
@@ -283,9 +289,9 @@ export class Battle {
         this.state = 'prep';
         this.countdown = PREP_TIME;
       }
-    } else if (this.state === 'prep' && this.waveIndex >= 0) {
+    } else if (this.state === 'prep') {
       this.countdown -= dt;
-      if (this.countdown <= 0) {
+      if (this.countdown <= 1e-8) {
         this.countdown = 0;
         this.callNextWave();
       }
@@ -590,7 +596,7 @@ export class Battle {
     if (by) by.kills++;
     const bounty = Math.round(m.def.bounty * (1 + 0.08 * (this.district.difficulty - 1)));
     this.coins += bounty;
-    this.effects.push({ kind: 'purify', x: m.x, y: m.y, r: m.def.size, t: 0, dur: 0.8, color: m.def.tint, text: m.def.emoji });
+    this.effects.push({ kind: 'purify', x: m.x, y: m.y, r: m.def.size, t: 0, dur: 0.8, color: m.def.tint, text: m.def.id });
     this.addText(`+${bounty}`, m.x, m.y - 12, '#ffd76a');
 
     const split = this.skill(m, 'split');
@@ -685,19 +691,23 @@ export class Battle {
     return t;
   }
 
+  nextUpgradeCost(t: Tower) {
+    return t.level < MAX_TOWER_LEVEL ? upgradeCost(t.def, t.level + 1) : null;
+  }
+
   upgrade(t: Tower): boolean {
-    if (t.level >= 3) return false;
-    const cost = upgradeCost(t.def, t.level + 1);
-    if (this.coins < cost) return false;
+    const cost = this.nextUpgradeCost(t);
+    if (cost === null || this.coins < cost || !this.towers.includes(t)) return false;
     this.coins -= cost;
     t.spent += cost;
     t.level++;
     this.addRing(t.x, t.y, 34, '#ffd76a', 0.5);
+    this.addText(`升至 ${t.level} 级`, t.x, t.y - 10, '#fff1a0');
     return true;
   }
 
   sell(t: Tower) {
-    const refund = Math.round(t.spent * 0.7);
+    const refund = this.sellValue(t);
     this.coins += refund;
     this.towers = this.towers.filter((o) => o !== t);
     this.addText(`+${refund}`, t.x, t.y - 20, '#ffd76a');
@@ -707,24 +717,24 @@ export class Battle {
     return Math.round(t.spent * 0.7);
   }
 
-  atk(t: Tower) {
-    return t.def.atk * LEVEL_POWER[t.level] * this.meta[t.def.id].power * (t.weakened ? 0.75 : 1);
+  atk(t: Tower, level = t.level) {
+    return t.def.atk * TOWER_LEVELS[level - 1].power * this.meta[t.def.id].power * (t.weakened ? 0.75 : 1);
   }
 
-  ap(t: Tower) {
-    return t.def.ap * LEVEL_POWER[t.level] * this.meta[t.def.id].power * (t.weakened ? 0.75 : 1);
+  ap(t: Tower, level = t.level) {
+    return t.def.ap * TOWER_LEVELS[level - 1].power * this.meta[t.def.id].power * (t.weakened ? 0.75 : 1);
   }
 
-  power(t: Tower) {
-    return t.def.damageType === 'physical' ? this.atk(t) : this.ap(t);
+  power(t: Tower, level = t.level) {
+    return t.def.damageType === 'physical' ? this.atk(t, level) : this.ap(t, level);
   }
 
-  range(t: Tower) {
-    return t.def.range * LEVEL_RANGE[t.level] * this.terrain.towerRange;
+  range(t: Tower, level = t.level) {
+    return t.def.range * TOWER_LEVELS[level - 1].range * this.terrain.towerRange;
   }
 
-  maxMana(t: Tower) {
-    return t.def.maxMana * LEVEL_MANA[t.level] * this.meta[t.def.id].mana;
+  maxMana(t: Tower, level = t.level) {
+    return t.def.maxMana * TOWER_LEVELS[level - 1].mana * this.meta[t.def.id].mana;
   }
 
   manaRegen(t: Tower) {

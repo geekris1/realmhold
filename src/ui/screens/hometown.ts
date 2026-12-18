@@ -1,10 +1,9 @@
 import { persist, save } from '../../core/save';
-import { AREAS, PROVINCES, PROVINCE_MAP, SOUTHERN_AREAS } from '../../data/regions';
+import { PROVINCE_MAP, SOUTHERN_AREAS } from '../../data/regions';
 import { go, topBar, type Screen } from '../app';
 import { h } from '../dom';
 import { toast, unlock } from '../toast';
-import { chinaScreen } from './china';
-import { titleScreen } from './title';
+import { chinaScreen, nationalMap } from './china';
 
 function greet(id: string) {
   const p = PROVINCE_MAP[id];
@@ -27,27 +26,10 @@ export function hometownScreen(): Screen {
   };
   const el = h(
     'div',
-    { class: 'screen' },
-    topBar('选择你的家乡', () => go(titleScreen)),
-    h('p', { class: 'hint center' }, '家乡会影响开场问候和部分彩蛋。第一章从湖北开始，其他省份陆续开放。'),
-    h(
-      'div',
-      { class: 'area-list' },
-      AREAS.map((area) =>
-        h(
-          'section',
-          { class: 'area' },
-          h('h3', null, area),
-          h(
-            'div',
-            { class: 'province-grid' },
-            PROVINCES.filter((p) => p.area === area).map((p) =>
-              h('button', { class: 'province-chip', onclick: () => pick(p.id) }, h('b', null, p.short), p.name),
-            ),
-          ),
-        ),
-      ),
-    ),
+    { class: 'screen map-screen' },
+    topBar('选择家乡', () => go(chinaScreen)),
+    nationalMap(pick),
+    h('footer', { class: 'map-foot' }, '点击地图标记家乡，解锁专属问候和彩蛋。'),
   );
   return { el };
 }

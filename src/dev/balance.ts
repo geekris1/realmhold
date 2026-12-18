@@ -1,6 +1,6 @@
 import { save } from '../core/save';
 import { HUBEI_DISTRICTS } from '../data/regions';
-import { TOWER_MAP, upgradeCost } from '../data/towers';
+import { TOWER_MAP } from '../data/towers';
 import type { DistrictDef } from '../data/types';
 import { Battle } from '../game/battle';
 import { COLS, ROWS, TILE } from '../game/map';
@@ -27,19 +27,13 @@ function aiSpend(b: Battle, order: string[], turn: { i: number }) {
     const id = order[turn.i % order.length];
     const def = TOWER_MAP[id];
     const cheapestUp = b.towers
-      .filter((t) => t.level < 3)
-      .sort((a, c) => upgradeCost(a.def, a.level + 1) - upgradeCost(c.def, c.level + 1))[0];
-    if (b.towers.length >= 8 && cheapestUp && b.coins >= upgradeCost(cheapestUp.def, cheapestUp.level + 1)) {
-      b.upgrade(cheapestUp);
+      .map((tower) => ({ tower, cost: b.nextUpgradeCost(tower) ?? Infinity }))
+      .sort((a, c) => a.cost - c.cost)[0];
+    if ((b.towers.length >= 8 || b.coins < def.cost) && cheapestUp && b.coins >= cheapestUp.cost) {
+      b.upgrade(cheapestUp.tower);
       continue;
     }
-    if (b.coins < def.cost) {
-      if (cheapestUp && b.coins >= upgradeCost(cheapestUp.def, cheapestUp.level + 1)) {
-        b.upgrade(cheapestUp);
-        continue;
-      }
-      return;
-    }
+    if (b.coins < def.cost) return;
     let best: [number, number] | null = null;
     let bestScore = -1;
     for (let r = 0; r < ROWS; r++) {

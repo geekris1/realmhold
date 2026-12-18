@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 592 176">
+  <defs>
+    <g id="letters" fill-rule="evenodd">
+      <path transform="translate(22 31) rotate(-6 60 60)" d="M6 29 34 37 31 94 49 92 48 3 80 10 74 18 73 91 92 89 92 31 121 25 116 112 90 119 91 110 29 116 6 122Z"/>
+      <path transform="translate(159 19) rotate(-3 60 60)" d="M9 3 38 13 29 35 1 19ZM4 39 33 51 23 72 -2 54ZM-3 106 24 76 34 83 20 127ZM36 10 122 4 130 23 115 24 114 110Q114 129 78 127L69 106 91 107 92 26 36 31ZM38 39 83 35 83 94 58 97 58 103 37 105ZM58 56V78L66 77V55Z"/>
+      <path transform="translate(304 16) rotate(3 60 60)" d="M4 19 48 17 43 2 73 1 78 16 121 12 125 48 102 52 100 34 26 38 24 54 2 56ZM2 63 76 58 75 43 101 41 100 57 123 55 126 75 99 77 99 113Q99 130 56 127L49 107 73 108 75 79 4 85ZM13 91 36 84 53 101 30 114Z"/>
+      <path transform="translate(448 28) rotate(6 60 60)" d="M4 11 112 3 119 13 115 67Q114 81 76 79L68 57 91 59 92 28 61 30 60 94 120 90 125 115 1 121 -2 98 33 96 35 32 9 35Z"/>
+    </g>
+    <clipPath id="top"><path d="M0 0H592V83Q295 56 0 90Z"/></clipPath>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#letters" fill="#123743" stroke="#123743" stroke-width="20" y="8"/>
+    <use href="#letters" fill="#f28b25" stroke="#123743" stroke-width="19"/>
+    <use href="#letters" fill="#db6d18" stroke="#b94b1d" stroke-width="4" y="3"/>
+    <use href="#letters" fill="#ffbf35" stroke="#fff1a0" stroke-width="3" y="-2"/>
+    <use href="#letters" fill="#ffde61" clip-path="url(#top)" y="-2"/>
+  </g>
+  <path fill="#fffce6" d="M42 33Q44 51 63 52Q44 55 42 73Q39 55 21 52Q39 51 42 33M396 3Q398 17 412 19Q398 21 396 36Q394 21 380 19Q394 17 396 3M538 93Q540 105 553 107Q540 109 538 121Q536 109 523 107Q536 105 538 93"/>
+</svg>

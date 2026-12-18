@@ -1,0 +1,172 @@
+.screen.map-screen {
+  max-width: none;
+  padding: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  background: var(--deep);
+  user-select: none;
+}
+.map-screen .topbar, .map-foot {
+  margin: 0;
+  padding-inline: max(14px, 3vw, env(safe-area-inset-left)) max(14px, 3vw, env(safe-area-inset-right));
+}
+.map-foot {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-block: 8px max(8px, env(safe-area-inset-bottom));
+  font-weight: 700;
+  color: #fff4c4;
+}
+.map-foot:has(button) { justify-content: space-between; }
+.map-foot .btn { padding: 6px 12px 9px; }
+.atlas-frame {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: url('../art/sea.svg'), #75c9c5;
+  box-shadow: inset 0 0 80px #0b78995c;
+}
+.atlas-frame::before, .atlas-frame::after {
+  content: '';
+  width: min(30%, 51dvh);
+  aspect-ratio: 394/320;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  background: url('../art/cloudbank.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+.atlas-frame::after { inset: 0 0 auto auto; transform: rotate(180deg); }
+.atlas-viewport { position: absolute; inset: 0; z-index: 1; overflow: auto; overscroll-behavior: contain; }
+.atlas-viewport.expanded .atlas { width: max(880px, 150%); height: max(680px, 150%); }
+.zoom { position: absolute; bottom: 10px; right: 12px; z-index: 2; font-size: 14px; }
+.atlas { width: 100%; height: 100%; display: block; overflow: visible; }
+.land { filter: drop-shadow(0 6px #378f85) drop-shadow(0 7px #21657044); }
+.place, .label, .pin { cursor: pointer; }
+.place path { stroke: #fff8d6; stroke-width: 2.5; stroke-linejoin: round; transition: fill .15s; }
+.place.active path { stroke: #fff5ac; stroke-width: 4; }
+.place.hover path { fill: #ffe387; stroke: #925416; }
+.atlas [role=button]:focus { outline: none; }
+.atlas [role=button]:focus-visible text { fill: #803310; }
+.sea-border { fill: #387d83; stroke: #387d83; stroke-width: 2; }
+.inset { fill: #a4dedc; stroke: #478a8b; stroke-width: 2; }
+.atlas text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 20px;
+  fill: var(--deep);
+  font-weight: 800;
+  stroke: #eff7d4;
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.hubei text { font-size: 24px; }
+.atlas .inset-caption { font-size: 18px; stroke-width: 0; }
+.label line { stroke: var(--deep); stroke-width: 1.7; }
+.label circle { fill: var(--deep); }
+.short-name { display: none; }
+.pin rect { stroke: var(--deep); stroke-width: 3px; }
+.pin .live { fill: var(--gold); }
+.pin .dormant { fill: #e3f0dc; }
+.pin text { font-size: 26px; stroke: none; }
+.pin image { filter: drop-shadow(0 3px 2px #12394745); }
+.pin:has(.live) image { animation: rally 2.7s ease-in-out infinite; }
+.pin .pin-detail { font-size: 22px; stroke: #fff8d6; stroke-width: 5px; }
+.pin:hover rect { fill: #fff3a2; }
+@keyframes rally { 50% { transform: translateY(-5px); } }
+.valley {
+  position: relative;
+  isolation: isolate;
+  background: #88be54 var(--landscape) center / 100% 100%;
+}
+.wuhan { --landscape: url('../valley.webp'); }
+.yichang { --landscape: url('../art/yichang.webp'); }
+.shennongjia { --landscape: url('../art/shennongjia.webp'); }
+.jingzhou { --landscape: url('../art/jingzhou.webp'); }
+.xiangyang { --landscape: url('../art/xiangyang.webp'); }
+.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.trail path { fill: none; stroke: #684519aa; stroke-width: 11px; vector-effect: non-scaling-stroke; }
+.trail .trail-dots { stroke: #ffed9c; stroke-width: 6px; stroke-dasharray: 5 12; stroke-linecap: round; }
+.level-pin {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  border: 0;
+  background: none;
+  color: #fff9dc;
+  padding: 0;
+  border-radius: 20px;
+  font-size: clamp(16px, 1.5vw, 25px);
+}
+.level-boss {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #ffefa5;
+  width: clamp(64px, 13dvh, 128px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 5px solid #ffb22e;
+  outline: 3px solid #453524;
+}
+.level-boss > img:first-child { width: 94%; height: auto; }
+.level-pin b {
+  min-width: 115px;
+  position: relative;
+  margin-top: -8px;
+  border-radius: 12px;
+  padding: 4px 12px 6px;
+  background: var(--deep);
+  border: 2px solid #ffc34b;
+  color: #ffdf7d;
+  box-shadow: 0 4px 6px #0f2e4754;
+}
+.level-pin b span { color: var(--panel); margin-left: .5em; }
+.level-pin.locked .level-boss { background: #bac9bb; border-color: #ecedcf; outline-color: var(--deep); }
+.level-pin.locked b { border-color: #bdd1bd; color: #fff9d9; }
+.level-pin.locked .level-boss > img:first-child { filter: saturate(.45); }
+.level-boss img + img { position: absolute; right: -10%; bottom: 6%; z-index: 1; width: 45%; height: auto; }
+.level-pin .stars { position: absolute; top: 94%; font-size: 1.65em; }
+.finale {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  padding: 2px 8px;
+  background: #a53620;
+  color: var(--panel);
+  border-radius: 6px;
+  font-size: clamp(12px, 1.1vw, 16px);
+  white-space: nowrap;
+}
+.open:not(.cleared) .level-boss img { animation: rally 2.7s ease-in-out infinite; }
+@media (max-width: 760px) {
+  .map-foot { font-size: 13px; }
+  .map-foot .btn { padding-inline: 8px; }
+  .level-pin b { min-width: 72px; padding: 1px 6px 5px; font-size: 15px; }
+  .level-pin b span { display: block; font-size: 12px; margin: 0; }
+  .level-boss { width: 64px; border-width: 3px; }
+  .valley { background-size: cover; }
+  .atlas-viewport:not(.expanded) .label text { font-size: 24px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .atlas-frame::before, .atlas-frame::after { width: min(60%, 25dvh); }
+  .atlas-viewport:not(.expanded) .pin { transform-box: fill-box; transform-origin: 50% 80%; scale: 1.25; }
+  .atlas-viewport:not(.expanded) .full-name { display: none; }
+  .atlas-viewport:not(.expanded) .label .short-name { display: block; font-size: 34px; }
+  .atlas-viewport:not(.expanded) .pin .pin-detail { font-size: 26px; }
+  .atlas-viewport:not(.expanded) .hubei .label text { font-size: 29px; }
+}
+@media (max-height: 500px) {
+  .map-screen .topbar { padding-block: 5px; }
+  .map-screen .topbar h2 { font-size: 18px; }
+  .map-screen .btn { padding: 3px 10px 6px; }
+  .map-foot { min-height: 32px; padding-block: 4px; font-size: 13px; }
+  .level-boss { width: 54px; border-width: 3px; }
+  .level-pin b { min-width: 80px; font-size: 14px; }
+  .level-pin b span { display: inline; margin-left: 4px; }
+}

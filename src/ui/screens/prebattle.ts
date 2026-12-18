@@ -1,3 +1,4 @@
+import { art } from '../../art';
 import { persist, sanitizeLoadout, save } from '../../core/save';
 import { MONSTER_MAP, MOVE_LABEL, RANK_LABEL, SKILL_LABEL } from '../../data/monsters';
 import { HUBEI_CITIES } from '../../data/regions';
@@ -8,7 +9,7 @@ import { go, topBar, type Screen } from '../app';
 import { clear, h } from '../dom';
 import { toast } from '../toast';
 import { battleScreen } from './battleScreen';
-import { provinceScreen } from './province';
+import { cityScreen, levelCode } from './province';
 
 export function prebattleScreen(d: DistrictDef): Screen {
   sanitizeLoadout();
@@ -24,9 +25,11 @@ export function prebattleScreen(d: DistrictDef): Screen {
   if (threats.has('weakenAura') || threats.has('silenceTower') || threats.has('stunTower')) tips.push('有针对塔的技能，编钟塔的清心钟可以解除。');
 
   const loadoutBox = h('div', { class: 'loadout' });
+  const count = h('small');
   const renderLoadout = () => {
     clear(loadoutBox);
-    for (const t of TOWERS) {
+    count.textContent = `已选 ${save.loadout.length}/${MAX_LOADOUT}`;
+    for (const [index, t] of TOWERS.entries()) {
       const unlocked = save.unlockedTowers.includes(t.id);
       const picked = save.loadout.includes(t.id);
       loadoutBox.append(
@@ -34,7 +37,8 @@ export function prebattleScreen(d: DistrictDef): Screen {
           'button',
           {
             class: `tower-chip ${picked ? 'picked' : ''} ${unlocked ? '' : 'locked'}`,
-            style: `--c:${t.color}`,
+            'aria-pressed': String(picked),
+            title: t.desc,
             onclick: () => {
               if (!unlocked) return toast(`在塔防工坊花 ${t.unlockGold} 金币解锁${t.name}`);
               if (picked) save.loadout = save.loadout.filter((x) => x !== t.id);
@@ -42,11 +46,13 @@ export function prebattleScreen(d: DistrictDef): Screen {
               else save.loadout.push(t.id);
               persist();
               renderLoadout();
+              loadoutBox.querySelectorAll('button')[index].focus({ preventScroll: true });
             },
           },
-          h('span', { class: 'glyph' }, t.glyph),
+          art(t.id, 82),
+          picked ? h('span', { class: 'tick' }, art('check', 20)) : null,
           h('b', null, t.name),
-          h('small', null, unlocked ? t.role : `🔒 ${t.unlockGold} 金币`),
+          h('small', null, unlocked ? t.role : art('lock', 16), unlocked ? null : ` ${t.unlockGold} 金币`),
         ),
       );
     }
@@ -61,16 +67,17 @@ export function prebattleScreen(d: DistrictDef): Screen {
   const el = h(
     'div',
     { class: 'screen' },
-    topBar(`${city.name} · ${d.name}`, () => go(provinceScreen)),
+    topBar(`${levelCode(d)} ${d.name}`, () => go(() => cityScreen(city.id))),
     h(
       'div',
       { class: 'prebattle' },
       h(
         'section',
-        { class: 'panel' },
-        h('h3', null, d.name, h('small', null, `  难度 ${d.difficulty} · ${d.waves} 波`)),
+        { class: 'panel briefing' },
+        h('div', { class: `brief-art ${city.id}` }, art(d.landmark ?? 'archer', 110)),
+        h('h3', null, `${city.name} · ${d.name}`, h('small', null, `  难度 ${d.difficulty} · ${d.waves} 波`)),
         h('p', null, d.blurb),
-        h('div', { class: 'terrain-tag' }, h('b', null, `地形：${terrain.name}`), h('span', null, terrain.rule)),
+        h('div', { class: 'terrain-tag' }, art(d.water ? 'wave' : 'mountains', 32), h('div', null, h('b', null, terrain.name), '　', terrain.rule)),
         tips.length ? h('ul', { class: 'tips' }, tips.map((t) => h('li', null, t))) : null,
       ),
       h(
@@ -85,7 +92,7 @@ export function prebattleScreen(d: DistrictDef): Screen {
             return h(
               'div',
               { class: `intel-item rank-${m.rank}` },
-              h('span', { class: 'emoji' }, m.emoji),
+              art(m.id, 55),
               h(
                 'div',
                 null,
@@ -93,7 +100,7 @@ export function prebattleScreen(d: DistrictDef): Screen {
                 h(
                   'div',
                   { class: 'tags' },
-                  m.skills.filter((s) => s.id !== 'harmless').map((s) => h('span', { class: 'tag' }, SKILL_LABEL[s.id])),
+                  m.skills.filter((s) => s.id !== 'harmless').map((s) => h('span', { class: 'tag' }, art(`trait-${s.id}`, 21), SKILL_LABEL[s.id])),
                   m.armor >= 40 ? h('span', { class: 'tag warn' }, '高护甲') : null,
                   m.mres >= 40 ? h('span', { class: 'tag warn' }, '高魔抗') : null,
                 ),
@@ -105,9 +112,9 @@ export function prebattleScreen(d: DistrictDef): Screen {
       h(
         'section',
         { class: 'panel wide' },
-        h('h3', null, `出战编队（${MAX_LOADOUT} 种以内）`),
+        h('h3', null, '出战编队　', count),
         loadoutBox,
-        h('button', { class: 'btn primary big', onclick: start }, '出战'),
+        h('button', { class: 'btn primary big', onclick: start }, art('sword', 29), '出战'),
       ),
     ),
   );

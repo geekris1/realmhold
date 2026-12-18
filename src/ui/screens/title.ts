@@ -1,11 +1,12 @@
 import { persist, save } from '../../core/save';
-import { applySettings, go, type Screen } from '../app';
+import { art } from '../../art';
+import logo from '../../art/title.svg';
+import { applySettings, go, wallet, type Screen } from '../app';
 import { h } from '../dom';
 import { toast, unlock } from '../toast';
 import { achievementsScreen } from './achievements';
 import { bestiaryScreen } from './bestiary';
 import { chinaScreen } from './china';
-import { hometownScreen } from './hometown';
 import { workshopScreen } from './workshop';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -41,28 +42,35 @@ export function titleScreen(): Screen {
     }
   };
 
-  const start = () => go(save.hometown ? chinaScreen : hometownScreen);
+  const started = !!save.hometown || save.bestiary.length > 0;
 
   const el = h(
     'div',
     { class: 'screen title-screen' },
+    h('header', { class: 'title-bar' },
+      h('div', { class: 'chapter' }, art('flag', 28), '第一章 · 湖北'),
+      wallet(),
+    ),
     h(
       'div',
       { class: 'title-art' },
-      h('div', { class: 'title-mountains' }),
-      h('h1', { class: 'logo', onclick: onLogoTap }, '山河守卫'),
-      h('p', { class: 'subtitle' }, '墨煞侵染山河，万物被邪气附身。筑塔布阵，净化神州。'),
+      h('h1', { class: 'logo', onclick: onLogoTap }, h('img', { src: logo, alt: '山河守卫', draggable: false })),
+      h('p', { class: 'subtitle' }, '筑塔布阵，净化神州'),
     ),
     h(
       'nav',
       { class: 'title-menu' },
-      h('button', { class: 'btn primary big', onclick: start }, save.hometown ? '继续守卫' : '开始游戏'),
-      h('button', { class: 'btn', onclick: () => go(workshopScreen) }, '🔨 塔防工坊'),
-      h('button', { class: 'btn', onclick: () => go(bestiaryScreen) }, '📖 山河图鉴'),
-      h('button', { class: 'btn', onclick: () => go(achievementsScreen) }, '🏆 成就'),
+      h('button', { class: 'btn primary start', onclick: () => go(chinaScreen) }, art('play', 32), started ? '继续守卫' : '开始游戏'),
+      h('div', { class: 'menu-tools' },
+        h('button', { onclick: () => go(workshopScreen) }, art('hammer', 56), '塔防工坊'),
+        h('button', { onclick: () => go(bestiaryScreen) }, art('book', 56), '山河图鉴'),
+        h('button', { onclick: () => go(achievementsScreen) }, art('trophy', 56), '成就'),
+      ),
     ),
-    h('p', { class: 'title-foot' }, `第一章：湖北 · 金币 ${save.gold} · 碎片 ${save.fragments}`),
   );
 
-  return { el, dispose: () => window.removeEventListener('keydown', onKey) };
+  return { el, dispose: () => {
+    window.removeEventListener('keydown', onKey);
+    window.clearTimeout(tapTimer);
+  } };
 }

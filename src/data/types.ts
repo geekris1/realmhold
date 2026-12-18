@@ -36,7 +36,6 @@ export interface MonsterSkill {
 export interface MonsterDef {
   id: string;
   name: string;
-  emoji: string;
   tint: string;
   rank: Rank;
   move: MoveType;
@@ -71,7 +70,6 @@ export interface ActiveDef {
 export interface TowerDef {
   id: string;
   name: string;
-  glyph: string;
   color: string;
   role: string;
   desc: string;

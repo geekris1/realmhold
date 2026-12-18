@@ -1,36 +1,6 @@
+import { drawSprite, spritesReady } from '../art';
 import type { Battle, Monster, Tower } from './battle';
 import { COLS, HEIGHT, ROWS, TILE, WIDTH } from './map';
-
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-const emojiCache = new Map<string, HTMLCanvasElement>();
-
-function emojiSprite(emoji: string, size: number): HTMLCanvasElement {
-  const key = `${emoji}|${size}`;
-  let c = emojiCache.get(key);
-  if (c) return c;
-  c = document.createElement('canvas');
-  const px = Math.ceil(size * 1.4 * 2);
-  c.width = px;
-  c.height = px;
-  const ctx = c.getContext('2d')!;
-  ctx.scale(2, 2);
-  ctx.font = `${size}px ${EMOJI_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(emoji, px / 4, px / 4 + size * 0.06);
-  emojiCache.set(key, c);
-  return c;
-}
-
-function drawEmoji(ctx: CanvasRenderingContext2D, emoji: string, x: number, y: number, size: number, flip = false) {
-  const s = emojiSprite(emoji, size);
-  const w = s.width / 2;
-  ctx.save();
-  ctx.translate(x, y);
-  if (flip) ctx.scale(-1, 1);
-  ctx.drawImage(s, -w / 2, -w / 2, w, w);
-  ctx.restore();
-}
 
 export interface RenderView {
   selected: Tower | null;
@@ -46,7 +16,9 @@ export class Renderer {
     p: Math.random() * Math.PI * 2,
   }));
 
-  constructor(private ctx: CanvasRenderingContext2D) {}
+  constructor(private ctx: CanvasRenderingContext2D) {
+    spritesReady.then(() => this.invalidate());
+  }
 
   private buildBackground(b: Battle) {
     const c = document.createElement('canvas');
@@ -61,15 +33,29 @@ export class Renderer {
         ctx.fillRect(col * TILE, r * TILE, TILE, TILE);
       }
     }
+    ctx.lineJoin = 'round';
+    for (const path of [b.map.water, b.map.road]) {
+      if (!path) continue;
+      const river = path === b.map.water;
+      ctx.beginPath();
+      path.points.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = river ? '#388b88' : '#ab874a';
+      ctx.lineWidth = 55;
+      ctx.stroke();
+      ctx.strokeStyle = river ? '#71dfdb' : '#ffeab9';
+      ctx.lineWidth = 51;
+      ctx.stroke();
+      ctx.strokeStyle = river ? '#42b6cc' : terr.road;
+      ctx.lineWidth = 42;
+      ctx.stroke();
+    }
     const cells = b.map.cells;
     for (let r = 0; r < ROWS; r++) {
       for (let col = 0; col < COLS; col++) {
         const cell = cells[r][col];
         const x = col * TILE;
         const y = r * TILE;
-        if (cell.water) {
-          ctx.fillStyle = '#3f7fa8';
-          ctx.fillRect(x, y, TILE, TILE);
+        if (cell.water && !cell.road) {
           ctx.strokeStyle = 'rgba(200,235,255,0.35)';
           ctx.lineWidth = 2;
           for (let k = 0; k < 2; k++) {
@@ -81,27 +67,39 @@ export class Renderer {
             ctx.stroke();
           }
         }
-        if (cell.road) {
-          ctx.fillStyle = cell.water ? '#8a6a44' : terr.road;
-          ctx.fillRect(x + (cell.water ? 6 : 0), y + (cell.water ? 6 : 0), TILE - (cell.water ? 12 : 0), TILE - (cell.water ? 12 : 0));
-          ctx.fillStyle = 'rgba(0,0,0,0.06)';
-          ctx.fillRect(x + 10, y + 10, 6, 6);
-          ctx.fillRect(x + 38, y + 34, 5, 5);
+        if (cell.road && cell.water) {
+          ctx.save();
+          ctx.translate(x + 30, y + 30);
+          if (!cells[r][col - 1]?.road && !cells[r][col + 1]?.road) ctx.rotate(Math.PI / 2);
+          for (let plank = -30; plank < 30; plank += 10) {
+            ctx.fillStyle = '#985e34';
+            ctx.fillRect(plank, -27, 10, 54);
+            ctx.fillStyle = '#efb665';
+            ctx.fillRect(plank, -25, 8, 49);
+          }
+          ctx.restore();
+        } else if (cell.road) {
+          ctx.fillStyle = '#ddae69';
+          ctx.beginPath();
+          ctx.ellipse(x + 12 + (r * 23 + col * 7) % 34, y + 16 + (col * 7) % 26, 4, 2, 0, 0, 2 * Math.PI);
+          ctx.fill();
         }
         if (!cell.road && !cell.water && !cell.deco && !cell.landmark) {
-          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x + 4.5, y + 4.5, TILE - 9, TILE - 9);
+          ctx.strokeStyle = '#ffffff38';
+          ctx.lineWidth = 1.5;
+          roundRect(ctx, x + 4, y + 4, TILE - 8, TILE - 8, 10);
+          ctx.stroke();
+          if ((r * 13 + col * 7) % 5 === 0) drawSprite(ctx, 'field-shrub', x + 16, y + 42, 16);
         }
-        if (cell.deco) drawEmoji(ctx, cell.deco, x + TILE / 2, y + TILE / 2, 30);
+        if (cell.deco) drawSprite(ctx, cell.deco, x + TILE / 2, y + TILE / 2, 56);
       }
     }
     for (const path of [b.map.road, b.map.water]) {
       if (!path) continue;
       const start = path.points[1];
       const end = path.points[path.points.length - 2];
-      drawEmoji(ctx, '🌀', start.x - TILE * 0.2, start.y, 26);
-      drawEmoji(ctx, '🚩', end.x + TILE * 0.15, end.y, 28);
+      drawSprite(ctx, 'field-entrance', start.x, start.y, 57);
+      drawSprite(ctx, 'field-exit', end.x, end.y, 58);
     }
     this.bg = c;
   }
@@ -141,7 +139,7 @@ export class Renderer {
       ctx.fill();
     }
     ctx.globalAlpha = b.landmarkUsed ? 0.5 : 1;
-    drawEmoji(ctx, b.district.landmark === 'yellowCrane' ? '🏯' : '🌊', x, y, 36);
+    drawSprite(ctx, b.district.landmark!, x, y, 58);
     ctx.globalAlpha = 1;
   }
 
@@ -156,14 +154,14 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(x, y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
       ctx.stroke();
-      drawEmoji(ctx, '🍜', x, y + Math.sin(b.time * 5) * 3, 30);
+      drawSprite(ctx, 'field-noodles', x, y + Math.sin(b.time * 5) * 3, 42);
     }
   }
 
   private drawHover(b: Battle, view: RenderView) {
     const ctx = this.ctx;
     if (view.selected) {
-      this.rangeCircle(view.selected.x, view.selected.y, b.range(view.selected), 'rgba(255,230,150,0.12)', 'rgba(255,230,150,0.6)');
+      this.rangeCircle(view.selected.x, view.selected.y, b.range(view.selected), '#ffef9638', '#9d6825');
     }
     if (view.hoverCell) {
       const { col, row } = view.hoverCell;
@@ -171,7 +169,7 @@ export class Renderer {
       ctx.fillStyle = ok ? 'rgba(255,255,255,0.15)' : 'rgba(255,80,80,0.15)';
       ctx.fillRect(col * TILE + 2, row * TILE + 2, TILE - 4, TILE - 4);
       if (ok && view.previewRange > 0) {
-        this.rangeCircle((col + 0.5) * TILE, (row + 0.5) * TILE, view.previewRange, 'rgba(160,220,255,0.1)', 'rgba(160,220,255,0.5)');
+        this.rangeCircle((col + 0.5) * TILE, (row + 0.5) * TILE, view.previewRange, '#208b9a2b', '#106878');
       }
     }
   }
@@ -199,44 +197,21 @@ export class Renderer {
     ctx.ellipse(x, y + 20, 22, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const size = 40 + t.level * 2;
-    ctx.fillStyle = '#3a2c22';
-    roundRect(ctx, x - size / 2 - 2, y - size / 2 - 2, size + 4, size + 4, 10);
-    ctx.fill();
-    ctx.fillStyle = t.def.color;
-    roundRect(ctx, x - size / 2, y - size / 2 - t.recoil * 2, size, size, 9);
-    ctx.fill();
-    if (t.weakened) {
-      ctx.fillStyle = 'rgba(160,30,60,0.35)';
-      roundRect(ctx, x - size / 2, y - size / 2, size, size, 9);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#1e140e';
-    ctx.font = 'bold 22px "Songti SC","STSong","Noto Serif SC",serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(t.def.glyph, x, y - t.recoil * 2 + 1);
-
-    ctx.strokeStyle = '#1e140e';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x + Math.cos(t.aim) * 12, y + Math.sin(t.aim) * 12);
-    ctx.lineTo(x + Math.cos(t.aim) * (size / 2 + 4), y + Math.sin(t.aim) * (size / 2 + 4));
-    ctx.stroke();
+    const size = 47 + t.level;
+    drawSprite(ctx, t.def.id, x, y - 2 - t.recoil * 2, size + 5);
+    if (t.weakened) drawSprite(ctx, 'field-weaken', x - 18, y - 18, 18);
 
     for (let i = 0; i < t.level; i++) {
-      ctx.fillStyle = '#ffd76a';
-      ctx.beginPath();
-      ctx.arc(x - 8 + i * 8, y - size / 2 - 7, 3, 0, Math.PI * 2);
-      ctx.fill();
+      drawSprite(ctx, 'field-star', x + (i - (t.level - 1) / 2) * 10, y - 24, 12);
     }
+    const cost = b.nextUpgradeCost(t);
+    if (!selected && cost !== null && b.coins >= cost) drawSprite(ctx, 'upgrade', x + 19, y + 14, 20);
 
     const max = b.maxMana(t);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(x - 20, y + size / 2 + 3, 40, 4);
+    ctx.fillRect(x - 20, y + 25, 40, 4);
     ctx.fillStyle = '#5fb4ff';
-    ctx.fillRect(x - 20, y + size / 2 + 3, 40 * (t.mana / max), 4);
+    ctx.fillRect(x - 20, y + 25, 40 * (t.mana / max), 4);
 
     if (t.auto[0] || t.auto[1]) {
       ctx.strokeStyle = 'rgba(255,215,106,0.8)';
@@ -255,8 +230,8 @@ export class Renderer {
       roundRect(ctx, x - size / 2 - 4, y - size / 2 - 4, size + 8, size + 8, 12);
       ctx.stroke();
     }
-    if (b.isTowerSilenced(t)) drawEmoji(ctx, '🔇', x + 16, y - 18, 16);
-    if (stunned) drawEmoji(ctx, '💫', x, y - 26 + Math.sin(b.time * 8) * 2, 18);
+    if (b.isTowerSilenced(t)) drawSprite(ctx, 'field-silence', x + 16, y - 18, 16);
+    if (stunned) drawSprite(ctx, 'field-stun', x, y - 26 + Math.sin(b.time * 8) * 2, 18);
     if (t.immuneUntil > b.time) {
       ctx.strokeStyle = 'rgba(143,240,200,0.7)';
       ctx.lineWidth = 2;
@@ -298,7 +273,7 @@ export class Renderer {
       ctx.stroke();
     }
 
-    drawEmoji(ctx, m.def.emoji, m.x, m.y + bob, size * 2, flip);
+    drawSprite(ctx, m.def.id, m.x, m.y + bob, size * 2.35, flip);
     if (m.hitFlash > 0) {
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.beginPath();
@@ -312,8 +287,8 @@ export class Renderer {
       ctx.arc(m.x, m.y + bob, size * 0.9, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (m.stunUntil > b.time) drawEmoji(ctx, '💫', m.x, m.y + bob - size - 6, 14);
-    if (m.silenceUntil > b.time) drawEmoji(ctx, '📜', m.x + size, m.y + bob - size, 12);
+    if (m.stunUntil > b.time) drawSprite(ctx, 'field-stun', m.x, m.y + bob - size - 6, 14);
+    if (m.silenceUntil > b.time) drawSprite(ctx, 'field-silence', m.x + size, m.y + bob - size, 12);
     if (m.shield > 0) {
       ctx.strokeStyle = 'rgba(143,211,255,0.9)';
       ctx.lineWidth = 3;
@@ -321,7 +296,7 @@ export class Renderer {
       ctx.arc(m.x, m.y + bob, size + 6, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (m.def.rank === 'boss') drawEmoji(ctx, '👑', m.x, m.y + bob - size - 12, 16);
+    if (m.def.rank === 'boss') drawSprite(ctx, 'field-crown', m.x, m.y + bob - size - 12, 16);
     if (m.heads > 0) {
       for (let i = 0; i < m.heads; i++) {
         const a = -Math.PI / 2 + ((i - (m.heads - 1) / 2) * Math.PI) / 10;
@@ -453,8 +428,8 @@ export class Renderer {
           break;
         case 'purify':
           ctx.globalAlpha = 1 - k;
-          drawEmoji(ctx, e.text!, e.x, e.y - k * 20, e.r * 2 * (1 - k * 0.3));
-          drawEmoji(ctx, '✨', e.x + 10, e.y - 14 - k * 30, 16);
+          drawSprite(ctx, e.text!, e.x, e.y - k * 20, e.r * 2 * (1 - k * 0.3));
+          drawSprite(ctx, 'field-star', e.x + 10, e.y - 14 - k * 30, 16);
           break;
         case 'crane': {
           const pts = e.points!;
@@ -465,7 +440,7 @@ export class Renderer {
           const x = p.x + (next.x - p.x) * sub;
           const y = p.y + (next.y - p.y) * sub - 40;
           ctx.globalAlpha = Math.min(1, (1 - k) * 4);
-          drawEmoji(ctx, '🕊️', x, y, 48, next.x > p.x);
+          drawSprite(ctx, 'field-crane', x, y, 48, next.x > p.x);
           ctx.fillStyle = 'rgba(255,243,196,0.25)';
           ctx.beginPath();
           ctx.arc(x, y + 40, 50, 0, Math.PI * 2);

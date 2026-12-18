@@ -1,3 +1,4 @@
+import { art } from '../art';
 import { ACHIEVEMENT_MAP } from '../data/achievements';
 import { grantAchievement } from '../core/save';
 import { h } from './dom';
@@ -20,7 +21,7 @@ export function unlock(id: string) {
   const el = h(
     'div',
     { class: 'toast toast-achievement' },
-    h('b', null, '🏆 成就解锁：', def.name),
+    h('b', null, art('trophy', 26), ' 成就解锁：', def.name),
     h('span', null, `${def.desc}  碎片 +${def.fragments}`),
   );
   layer().append(el);

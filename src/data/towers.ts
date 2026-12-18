@@ -4,7 +4,6 @@ export const TOWERS: TowerDef[] = [
   {
     id: 'archer',
     name: '弓箭塔',
-    glyph: '弓',
     color: '#c8873a',
     role: '物理 · 单体',
     desc: '射速快的单体输出，前期主力。',
@@ -28,7 +27,6 @@ export const TOWERS: TowerDef[] = [
   {
     id: 'catapult',
     name: '投石车',
-    glyph: '石',
     color: '#8a7a66',
     role: '物理 · 范围',
     desc: '攻击慢但能砸中一片，克制成群的小怪。不能攻击飞行单位。',
@@ -52,7 +50,6 @@ export const TOWERS: TowerDef[] = [
   {
     id: 'frost',
     name: '玄冰塔',
-    glyph: '冰',
     color: '#5fb4d9',
     role: '魔法 · 控制',
     desc: '伤害低，但减速能力强，是控场核心。',
@@ -76,7 +73,6 @@ export const TOWERS: TowerDef[] = [
   {
     id: 'talisman',
     name: '符箓塔',
-    glyph: '符',
     color: '#d6b13c',
     role: '魔法 · 单体',
     desc: '魔法伤害，专克高护甲怪物，还能沉默怪物技能。',
@@ -100,7 +96,6 @@ export const TOWERS: TowerDef[] = [
   {
     id: 'crossbow',
     name: '诸葛连弩',
-    glyph: '弩',
     color: '#9b5a3c',
     role: '物理 · 穿透',
     desc: '弩箭会穿透直线上的所有怪物，适合守长直道。',
@@ -124,7 +119,6 @@ export const TOWERS: TowerDef[] = [
   {
     id: 'thunder',
     name: '雷音塔',
-    glyph: '雷',
     color: '#8d6be0',
     role: '魔法 · 连锁',
     desc: '闪电在怪物之间弹跳，适合打一群。',
@@ -148,7 +142,6 @@ export const TOWERS: TowerDef[] = [
   {
     id: 'bell',
     name: '编钟塔',
-    glyph: '钟',
     color: '#3f9a7a',
     role: '辅助 · 光环',
     desc: '取自曾侯乙编钟。给附近的塔加攻速，钟声能让隐身怪显形。',
@@ -177,11 +170,16 @@ export const STARTER_TOWERS = TOWERS.filter((t) => t.unlockGold === 0).map((t) =
 
 export const MAX_LOADOUT = 6;
 
-/** 局内升级倍率，下标为塔等级 1..3 */
-export const LEVEL_POWER = [0, 1, 1.5, 2.2];
-export const LEVEL_RANGE = [0, 1, 1.08, 1.16];
-export const LEVEL_MANA = [0, 1, 1.2, 1.4];
+/** 每行对应一个局内等级。费用为本次升级的造价倍数，属性均相对初始值。 */
+export const TOWER_LEVELS = [
+  { cost: 0,   power: 1,   range: 1,    mana: 1 },
+  { cost: 0.8, power: 1.5, range: 1.08, mana: 1.2 },
+  { cost: 1.2, power: 2.2, range: 1.16, mana: 1.4 },
+  { cost: 1.8, power: 3.1, range: 1.24, mana: 1.6 },
+  { cost: 2.6, power: 4.2, range: 1.32, mana: 1.8 },
+] as const;
+export const MAX_TOWER_LEVEL = TOWER_LEVELS.length;
 
 export function upgradeCost(def: TowerDef, toLevel: number): number {
-  return Math.round(def.cost * (toLevel === 2 ? 0.8 : 1.2));
+  return Math.round(def.cost * TOWER_LEVELS[toLevel - 1].cost);
 }
