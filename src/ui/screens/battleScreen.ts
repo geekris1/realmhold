@@ -382,7 +382,7 @@ export function battleScreen(district: DistrictDef, loadout: string[]): Screen {
   }
 
   function exit() {
-    if (!ended && window.confirm('放弃本关并返回地图？')) returnToMap();
+    if (!ended && window.confirm('放弃本关并返回地图？已消耗的体力不会返还。')) returnToMap();
   }
 
   const onKey = (e: KeyboardEvent) => {
@@ -462,12 +462,13 @@ export function battleScreen(district: DistrictDef, loadout: string[]): Screen {
         h('div', { class: 'result-report' },
           h('b', null, `${city.name} ${district.name}`),
           h('p', null, `剩余生命 ${r.lives}/${r.maxLives}，净化 ${r.kills} 只`),
-          r.victory && boss.rank === 'boss' ? h('p', null, art(boss.id, 34), `${boss.name}已被净化，回归山林`) : null,
+          r.victory && boss.rank === 'boss' && !battle.leakStats[boss.id] ? h('p', null, art(boss.id, 34), `${boss.name}已被净化，回归山林`) : null,
           h('div', { class: 'result-loot' },
             h('b', null, art('coin', 29), `金币 +${rewards.gold}`),
             rewards.fragments ? h('b', null, art('gem', 29), `碎片 +${rewards.fragments}`) : null),
           rewards.firstClear ? h('b', { class: 'first-clear' }, '首次通关，奖励翻倍！') : null,
-          rewards.repeatPenalty ? h('p', { class: 'muted' }, '已通关 3 次，重复挑战奖励减少') : null,
+          rewards.reducedFragments ? h('p', { class: 'muted' }, '第 4 次起，碎片减少，金币照常获得。') : null,
+          !r.victory ? h('p', { class: 'muted' }, '去工坊强化常用塔。重打已通关的关卡也能赚金币。') : null,
           rewards.unlockedWind ? h('p', null, art('wind', 26), '已习得借东风') : null,
         ),
         h('div', { class: 'result-actions' },

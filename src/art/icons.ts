@@ -8,6 +8,9 @@ const sword = plate(`<path fill="#a6dbda" d="M31 57 70 11 93 6 89 30 43 69Z"/>
   <path d="M14 51 24 43 57 76 49 86Z"/><circle cx="36" cy="64" r="7" fill="#46cfbc"/>`);
 
 export const icons: Record<string, string> = {
+  stamina: plate(`<path d="M48 6H82L62 39H87L31 95L41 57H14Z"/>
+    <path d="M51 11H71L48 44H26Z" stroke="none" fill="#fff3a0"/>
+    <path d="M42 76L59 46H73Z" stroke="none" fill="#e58b23"/>`),
   coin: plate(`<circle cx="50" cy="53" r="42" fill="#c97622"/><circle cx="50" cy="46" r="40"/>
     <circle cx="50" cy="46" r="29" stroke="#da8021" stroke-width="6"/><path d="M50 29 67 46 50 63 33 46Z" fill="#ac5215" stroke="#ffdf6c"/>${sparkle}`),
   gem: plate(`<path d="M6 37 25 12H75L94 37 50 91Z"/>

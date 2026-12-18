@@ -10,7 +10,7 @@ export const TOWERS: TowerDef[] = [
     cost: 70,
     unlockGold: 0,
     damageType: 'physical',
-    atk: 14,
+    atk: 13,
     ap: 0,
     maxMana: 60,
     manaRegen: 3,

@@ -153,7 +153,7 @@ export const MONSTERS: MonsterDef[] = [
   },
   {
     id: 'jiutouniao', name: '九头鸟', tint: '#b8322a', rank: 'boss', move: 'flying',
-    hp: 4200, armor: 30, mres: 40, speed: 34, bounty: 300, leak: 15, size: 34,
+    hp: 3100, armor: 30, mres: 40, speed: 34, bounty: 300, leak: 15, size: 34,
     skills: [
       { id: 'heads', value: 9 },
       { id: 'drainAura', value: 3, radius: 130 },

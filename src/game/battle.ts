@@ -191,7 +191,7 @@ export class Battle {
     this.map = buildMap(district);
     this.terrain = TERRAINS[district.terrain];
     this.levelMult = levelHpMult(district.difficulty);
-    this.coins = 250 + 35 * (district.difficulty - 1);
+    this.coins = 270 + 25 * (district.difficulty - 1);
     this.nextHeat = this.terrain.heatEvery ?? Infinity;
     this.hasWind = save.globalSkills.includes('jiedongfeng');
     const hour = new Date().getHours();
@@ -594,7 +594,7 @@ export class Battle {
     m.alive = false;
     this.kills++;
     if (by) by.kills++;
-    const bounty = Math.round(m.def.bounty * (1 + 0.08 * (this.district.difficulty - 1)));
+    const bounty = Math.round(m.def.bounty * (1 + 0.03 * (this.district.difficulty - 1)));
     this.coins += bounty;
     this.effects.push({ kind: 'purify', x: m.x, y: m.y, r: m.def.size, t: 0, dur: 0.8, color: m.def.tint, text: m.def.id });
     this.addText(`+${bounty}`, m.x, m.y - 12, '#ffd76a');

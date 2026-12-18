@@ -95,6 +95,8 @@ export interface DistrictDef {
   terrain: TerrainId;
   water: boolean;
   difficulty: number;
+  /** 普通兵、精英的血量修正，补偿路线分流、射程和兵种差异。 */
+  pressure: number;
   waves: number;
   seed: number;
   pool: string[];

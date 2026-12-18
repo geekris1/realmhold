@@ -2,6 +2,10 @@ import { ACHIEVEMENT_MAP } from '../data/achievements';
 import { STARTER_TOWERS, TOWERS } from '../data/towers';
 
 const KEY = 'realmhold.save.v1';
+export const MAX_STAMINA = 50;
+export const BATTLE_COST = 5;
+export const STAMINA_REGEN = 5;
+export const STAMINA_INTERVAL = 30 * 60 * 1000;
 
 export interface DistrictProgress {
   stars: number;
@@ -13,6 +17,8 @@ export interface SaveData {
   hometown: string | null;
   gold: number;
   fragments: number;
+  stamina: number;
+  staminaAt: number;
   unlockedTowers: string[];
   towerPower: Record<string, number>;
   towerMana: Record<string, number>;
@@ -31,6 +37,8 @@ function fresh(): SaveData {
     hometown: null,
     gold: 0,
     fragments: 0,
+    stamina: MAX_STAMINA,
+    staminaAt: Date.now(),
     unlockedTowers: [...STARTER_TOWERS],
     towerPower: {},
     towerMana: {},
@@ -63,6 +71,25 @@ export function persist() {
 export function resetSave() {
   localStorage.removeItem(KEY);
   Object.assign(save, fresh());
+}
+
+/** 按上次扣费时的快照结算整段恢复，离线和页面挂起都不依赖定时器。 */
+export function staminaStatus(now = Date.now()) {
+  const elapsed = Math.max(0, now - save.staminaAt);
+  const recovered = Math.floor(elapsed / STAMINA_INTERVAL) * STAMINA_REGEN;
+  const points = Math.min(MAX_STAMINA, save.stamina + recovered);
+  const remainingMs = points === MAX_STAMINA ? 0 : STAMINA_INTERVAL - elapsed % STAMINA_INTERVAL;
+  return { points, remainingMs };
+}
+
+export function spendBattleStamina(now = Date.now()) {
+  const { points, remainingMs } = staminaStatus(now);
+  if (points < BATTLE_COST) return false;
+  save.stamina = points - BATTLE_COST;
+  // 满体力不储存额外时间；连续出战保留当前半小时内已等过的时间。
+  save.staminaAt = remainingMs === 0 ? now : now + remainingMs - STAMINA_INTERVAL;
+  persist();
+  return true;
 }
 
 export const MAX_META_LEVEL = 10;

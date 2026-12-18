@@ -82,7 +82,8 @@ button:enabled:active { transform: translateY(2px); }
 }
 .topbar h2 { font-size: clamp(19px, 3vw, 28px); letter-spacing: .04em; text-shadow: 0 2px 3px var(--deep); }
 .topbar > :first-child { justify-self: start; }
-.wallet { justify-self: end; display: flex; gap: 12px; }
+.wallet { justify-self: end; display: flex; gap: 12px; white-space: nowrap; }
+.wallet b { font-weight: inherit; }
 .wallet span, .chapter {
   background: var(--deep);
   color: #fff7d7;
@@ -187,6 +188,11 @@ button:enabled:active { transform: translateY(2px); }
 
 /* 战前编队与敌情 */
 .prebattle { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; }
+.battle-preview, .battle-preview span { display: flex; align-items: center; gap: 5px; }
+.battle-preview { flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 14px; font-weight: 700; }
+.prebattle .big span { font-size: 15px; margin-left: 6px; }
+.recovery { margin-top: -8px; font-size: 14px; color: var(--muted); }
+.recovery.low { color: var(--red); font-weight: 700; }
 .briefing { overflow: hidden; }
 .brief-art {
   margin: -20px -20px 16px;
@@ -278,7 +284,10 @@ body.retro .stage::before { content: ''; position: absolute; inset: 0; backgroun
 @media (max-width: 760px) {
   .screen { padding-inline: 10px; }
   .prebattle, .bestiary, .tower-sheet { grid-template-columns: 1fr; gap: 10px; }
-  .topbar { display: flex; margin: 0; }
+  .topbar { display: flex; margin: 0; flex-wrap: wrap; }
+  .title-bar { flex-wrap: wrap; }
+  .topbar .wallet, .title-bar .wallet { margin-left: auto; }
+  .topbar h2, .chapter { white-space: nowrap; }
   .topbar h2 { font-size: clamp(15px, 4.5vw, 22px); flex: 1; letter-spacing: 0; }
   .btn.back { padding: 6px 8px 8px; }
   .back span { display: none; }
@@ -302,6 +311,10 @@ body.retro .stage::before { content: ''; position: absolute; inset: 0; backgroun
   .bestiary-cell > img { width: 56px; height: 56px; }
   .bestiary-cell { padding: 5px 0; font-size: 13px; }
   .achievement-list { padding: 0 12px; }
+}
+@media (max-width: 420px) {
+  .wallet span { padding-inline: 2px 5px; gap: 1px; }
+  .wallet img { width: 18px; height: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }

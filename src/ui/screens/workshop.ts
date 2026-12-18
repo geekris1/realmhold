@@ -13,16 +13,18 @@ import {
 } from '../../core/save';
 import { TOWERS } from '../../data/towers';
 import type { TowerDef } from '../../data/types';
-import { go, topBar, type Screen } from '../app';
+import { go, refreshCurrencies, topBar, type Screen } from '../app';
 import { clear, h } from '../dom';
 import { toast } from '../toast';
 import { titleScreen } from './title';
 
 export function workshopScreen(): Screen {
+  const bar = topBar('塔防工坊', () => go(titleScreen));
   const roster = h('nav', { class: 'roster', 'aria-label': '防御塔' });
   const detail = h('div', { class: 'panel tower-card' });
   let selected = TOWERS[0];
   const refresh = () => {
+    refreshCurrencies(bar);
     clear(roster);
     for (const [index, tower] of TOWERS.entries()) {
       roster.append(h('button', {
@@ -122,7 +124,7 @@ export function workshopScreen(): Screen {
   const el = h(
     'div',
     { class: 'screen' },
-    topBar('塔防工坊', () => go(titleScreen)),
+    bar,
     h('div', { class: 'workshop' }, roster, detail),
   );
   return { el };
